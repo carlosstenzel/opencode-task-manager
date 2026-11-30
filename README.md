@@ -40,16 +40,16 @@ Without `experimental.todo: true` the agent is not given the `todowrite` tool, s
 
 ## Installation
 
-The package is not published to npm yet. Install it directly from GitHub:
-
-```sh
-opencode plugin add github:carlosstenzel/opencode-task-manager
-```
-
-Once it is on npm:
+Install from npm:
 
 ```sh
 opencode plugin add @carlosstenzel/opencode-task-manager
+```
+
+Or directly from GitHub (npm is not required):
+
+```sh
+opencode plugin add github:carlosstenzel/opencode-task-manager
 ```
 
 To check it:
@@ -63,7 +63,7 @@ Or add it manually to `~/.config/opencode/opencode.json`:
 
 ```json
 {
-  "plugins": ["github:carlosstenzel/opencode-task-manager"]
+  "plugins": ["@carlosstenzel/opencode-task-manager"]
 }
 ```
 
