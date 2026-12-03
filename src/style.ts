@@ -74,6 +74,9 @@ export const css = /* css */ `
 
 .tm-filter {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 7px;
   border: 0;
   border-radius: 5px;
@@ -96,6 +99,12 @@ export const css = /* css */ `
 .tm-filter:focus-visible {
   outline: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   outline-offset: -1px;
+}
+
+.tm-filter-count {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, currentColor 55%, transparent);
 }
 
 .tm-list {
@@ -180,5 +189,25 @@ export const css = /* css */ `
   text-align: center;
   font-size: 12px;
   color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.tm-clear-filter {
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tm-clear-filter:hover {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: currentColor;
+}
+.tm-clear-filter:focus-visible {
+  outline: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  outline-offset: 1px;
 }
 `
