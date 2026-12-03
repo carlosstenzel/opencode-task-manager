@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README-pt-br.md)
 
+[npm](https://www.npmjs.com/package/@carlosstenzel/opencode-task-manager)
+
 A GUI plugin for **OpenCode Desktop (Electron)** that shows the agent's **native `todowrite` todos** in a side-region panel, with checkboxes, progress, status filters and a best-effort "go to origin" action.
 
 > Not to be confused with OpenCode Rune: Rune uses Luau plugins and does not load this package's `gui-experimental` API.
@@ -77,6 +79,7 @@ The GUI SDK has **no public API to scroll or highlight a specific timeline messa
 
 ```sh
 npm install
+npm test
 npm run typecheck
 npm run build
 ```
@@ -90,9 +93,25 @@ npm pack --dry-run
 
 ## Publishing
 
-```sh
-npm publish --access public
-```
+Releases are tag-driven; do not run `npm publish` manually.
+
+1. Choose a stable version greater than the current npm `latest` (the existing `0.1.2` cannot be republished).
+2. In a PR, run `npm version X.Y.Z --no-git-tag-version`, which updates `package.json` and `package-lock.json`; merge only after CI passes.
+3. Create and push tag `vX.Y.Z` for the merged commit.
+4. The release workflow validates the tag with `scripts/verify-release-tag.mjs`, repeats all checks, publishes through OIDC, and creates the GitHub Release.
+5. Verify the npm version/provenance and release notes.
+
+### One-time npm Trusted Publisher setup
+
+Configure the package's Trusted Publisher with these exact fields:
+
+- Owner: `carlosstenzel`
+- Repository: `opencode-task-manager`
+- Workflow: `release.yml`
+- Environment: none (leave empty)
+- Allowed action: direct `npm publish`
+
+No long-lived npm token is used. npm versions are immutable: a failed version must not be reused with different source. Complete the first publish within 2 days of registering the trusted publisher — npm expires a configuration that has not completed one.
 
 `prepack` runs `typecheck` and `build` before packaging.
 

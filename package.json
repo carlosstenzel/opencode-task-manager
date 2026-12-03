@@ -1,6 +1,6 @@
 {
   "name": "@carlosstenzel/opencode-task-manager",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Sidebar for OpenCode's native todowrite todos: checkboxes, progress, filters and best-effort go-to-origin, in the Electron desktop GUI.",
   "license": "MIT",
   "author": "Carlos Stenzel",
@@ -22,6 +22,7 @@
     "build": "vite build",
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
     "prepack": "npm run typecheck && npm run build"
   },
   "keywords": [

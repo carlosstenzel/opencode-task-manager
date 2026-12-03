@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README-pt-br.md)
 
+[npm](https://www.npmjs.com/package/@carlosstenzel/opencode-task-manager)
+
 Um plugin GUI para o **OpenCode Desktop (Electron)** que mostra as tarefas **nativas do `todowrite`** do agente em um painel lateral, com caixas de seleção, progresso, filtros de status e uma ação de "ir para a origem" com melhor esforço.
 
 > Não confundir com o Rune do OpenCode: o Rune usa plugins em Luau e não carrega a API `gui-experimental` deste pacote.
@@ -77,6 +79,7 @@ A API GUI do SDK **não oferece** uma forma pública de rolar ou destacar uma me
 
 ```sh
 npm install
+npm test
 npm run typecheck
 npm run build
 ```
@@ -90,9 +93,25 @@ npm pack --dry-run
 
 ## Publicação
 
-```sh
-npm publish --access public
-```
+As versões são publicadas por tag; não execute `npm publish` manualmente.
+
+1. Escolha uma versão estável maior que o `latest` atual no npm (a versão `0.1.2` existente não pode ser republicada).
+2. Em um PR, execute `npm version X.Y.Z --no-git-tag-version`, que atualiza `package.json` e `package-lock.json`; faça o merge somente depois que o CI passar.
+3. Crie e envie a tag `vX.Y.Z` para o commit do merge.
+4. O workflow de release valida a tag com `scripts/verify-release-tag.mjs`, repete todas as verificações, publica via OIDC e cria a GitHub Release.
+5. Verifique a versão/proveniência no npm e as notas da release.
+
+### Configuração única do npm Trusted Publisher
+
+Configure o Trusted Publisher do pacote com estes campos exatos:
+
+- Owner: `carlosstenzel`
+- Repositório: `opencode-task-manager`
+- Workflow: `release.yml`
+- Ambiente: nenhum (deixe vazio)
+- Ação permitida: `npm publish` direto
+
+Nenhum token npm de longa duração é usado. As versões no npm são imutáveis: uma versão que falhou não deve ser reutilizada com código-fonte diferente. Conclua a primeira publicação em até 2 dias após cadastrar o Trusted Publisher — o npm expira uma configuração que não completou uma primeira publicação nesse prazo.
 
 O `prepack` executa `typecheck` e `build` antes de empacotar.
 

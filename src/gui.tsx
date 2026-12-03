@@ -14,18 +14,19 @@ import type { SessionMessageInfo } from "@opencode/client/promise"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
   currentTodo,
-  originOf,
   progress,
-  sessionTodos,
+  sessionSnapshot,
   statusLabel,
+  todoCounts,
   tone,
   type Todo,
+  type TodoFilter,
   type TodoOrigin,
   type TodoStatus,
 } from "./todos"
 import { css } from "./style"
 
-type Filter = "all" | TodoStatus
+type Filter = TodoFilter
 const cycle: TodoStatus[] = ["pending", "in_progress", "completed", "cancelled"]
 
 export default Plugin.define({
@@ -34,11 +35,15 @@ export default Plugin.define({
       "todos.tab": "Tasks",
       "todos.title": "Session tasks",
       "todos.count": "{{count}} of {{total}} finished",
+      "todos.progress": "Task progress",
+      "todos.progressValue": "{{percent}}% finished",
       "todos.location": "Tasks: {{count}}/{{total}}",
       "todos.refresh": "Sync todos from the session",
       "todos.refreshed": "Todos synced",
       "todos.empty": "No todos in this session yet.",
       "todos.emptyHint": "The agent adds them by calling the native todowrite tool.",
+      "todos.filteredEmpty": "No tasks match this filter.",
+      "todos.clearFilter": "Show all tasks",
       "todos.error": "Could not sync todos",
       "todos.noSession": "No session is open",
       "todos.filter.all": "All",
@@ -77,11 +82,15 @@ export default Plugin.define({
       "todos.tab": "Tarefas",
       "todos.title": "Tarefas da sessão",
       "todos.count": "{{count}} de {{total}} finalizadas",
+      "todos.progress": "Progresso das tarefas",
+      "todos.progressValue": "{{percent}}% concluído",
       "todos.location": "Tarefas: {{count}}/{{total}}",
       "todos.refresh": "Sincronizar tarefas da sessão",
       "todos.refreshed": "Tarefas sincronizadas",
       "todos.empty": "Ainda não há tarefas nesta sessão.",
       "todos.emptyHint": "O agente as adiciona chamando a ferramenta nativa todowrite.",
+      "todos.filteredEmpty": "Nenhuma tarefa corresponde a este filtro.",
+      "todos.clearFilter": "Mostrar todas as tarefas",
       "todos.error": "Não foi possível sincronizar as tarefas",
       "todos.noSession": "Nenhuma sessão aberta",
       "todos.filter.all": "Todos",
@@ -134,12 +143,12 @@ export default Plugin.define({
     const view = createMemo(() => {
       const list = messages()
       const cut = boundary()
-      const todos = sessionTodos(list, cut)
-      return { todos, origins: originOf(list, cut), stats: progress(todos) }
+      const { todos, origins } = sessionSnapshot(list, cut)
+      return { todos, origins, stats: progress(todos), counts: todoCounts(todos) }
     })
 
     const [filter, setFilter] = createSignal<Filter>("all")
-    const [focused, setFocused] = createSignal("")
+    const [focused, setFocused] = createSignal<number | undefined>(undefined)
     const [busy, setBusy] = createSignal(false)
 
     const statusNames = (): Record<TodoStatus, string> => ({
@@ -217,8 +226,10 @@ export default Plugin.define({
     }
 
     function focusTodo(todo: Todo) {
+      const index = view().todos.indexOf(todo)
+      if (index === -1) return
       setFilter("all")
-      setFocused(todo.content)
+      setFocused(index)
       openPanel()
     }
 
@@ -285,7 +296,7 @@ export default Plugin.define({
         ]
 
         return (
-          <div class="tm-root">
+          <div class="tm-root" aria-busy={busy()}>
             <div class="tm-header">
               <span class="tm-title">{ctx.t("todos.title")}</span>
               <span class="tm-chip" title={ctx.t("todos.count", { count: view().stats.done, total: view().stats.total })}>
@@ -302,7 +313,15 @@ export default Plugin.define({
               </ui.Tooltip>
             </div>
 
-            <div class="tm-progress" role="progressbar" aria-valuenow={view().stats.percent} aria-valuemin={0} aria-valuemax={100}>
+            <div
+              class="tm-progress"
+              role="progressbar"
+              aria-label={ctx.t("todos.progress")}
+              aria-valuenow={view().stats.percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuetext={ctx.t("todos.progressValue", { percent: view().stats.percent })}
+            >
               <div class="tm-progress-fill" style={{ width: `${view().stats.percent}%` }} />
             </div>
 
@@ -318,6 +337,7 @@ export default Plugin.define({
                     onClick={() => setFilter(item.id)}
                   >
                     {item.label}
+                    <span class="tm-filter-count">{view().counts[item.id]}</span>
                   </button>
                 )}
               </For>
@@ -335,18 +355,26 @@ export default Plugin.define({
             >
               <Show
                 when={filtered().length > 0}
-                fallback={<div class="tm-state">{ctx.t("todos.emptyHint")}</div>}
+                fallback={
+                  <div class="tm-state">
+                    <span>{ctx.t("todos.filteredEmpty")}</span>
+                    <button type="button" class="tm-clear-filter" onClick={() => setFilter("all")}>
+                      {ctx.t("todos.clearFilter")}
+                    </button>
+                  </div>
+                }
               >
                 <div class="tm-list">
                   <For each={filtered()}>
                     {(todo) => {
-                      const origin = () => view().origins[view().todos.indexOf(todo)]
+                      const index = view().todos.indexOf(todo)
+                      const origin = () => view().origins[index]
                       const checkLabel = () =>
                         todo.status === "completed"
                           ? ctx.t("todos.uncheck", { content: todo.content })
                           : ctx.t("todos.checkbox", { content: todo.content })
                       return (
-                        <div class="tm-row" data-tone={tone(todo.status)} data-focused={focused() === todo.content ? "true" : "false"}>
+                        <div class="tm-row" data-tone={tone(todo.status)} data-focused={focused() === index ? "true" : "false"}>
                           <span class="tm-check" title={checkLabel()}>
                             <ui.Switch
                               checked={todo.status === "completed"}

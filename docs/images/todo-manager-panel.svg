@@ -1,86 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="Illustrative mock of the task manager side panel with progress, filters, checkboxes, status chips and origin buttons; all tasks are fictional">
+<svg xmlns="http://www.w3.org/2000/svg" width="509" height="485" viewBox="0 0 509 485">
+  <!-- Edited-texts illustration (PROPOSED fake data). Mirrors real OpenCode task-manager panel layout. -->
   <defs>
-    <linearGradient id="bgtm" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0f172a"/>
-      <stop offset="1" stop-color="#1e293b"/>
-    </linearGradient>
+    <style>
+      .bg{fill:#0b0b0b;} .panel{fill:#111111;} .hdr{fill:#141414;}
+      .text{fill:#e8e8e8;font:12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+      .textmuted{fill:#949494;font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+      .tab{fill:#1a1a1a;stroke:#333;stroke-width:1;rx:4;}
+      .tabtext{fill:#b0b0b0;font:12px system-ui,sans-serif;}
+      .chip{fill:#1f1f1f;stroke:#333;stroke-width:1;rx:6;}
+      .chip.active{fill:#2a2a2a;stroke:#444;}
+      .chiptext{fill:#e8e8e8;font:11px system-ui,sans-serif;font-weight:600;}
+      .badge.done{fill:#0d7a2e;stroke:#0f7b31;rx:8;}
+      .badge.ip{fill:#b45309;stroke:#c26100;rx:8;}
+      .badge.pend{fill:#333;stroke:#4a4a4a;rx:8;}
+      .badgetext{fill:#fff;font:10px system-ui,sans-serif;font-weight:700;}
+      .row{fill:none;} .chk{stroke:#e8e8e8;stroke-width:2;fill:none;rx:2;}
+      .chk.done{fill:#4f46e5;stroke:#4f46e5;}
+      .chev{stroke:#666;stroke-width:1.6;fill:none;}
+      .title{fill:#e8e8e8;font:12px system-ui,sans-serif;}
+      .progress{fill:#222;stroke:#333;stroke-width:1;rx:4;}
+      .progbar{fill:#2563eb;}
+    </style>
   </defs>
-  <rect width="1200" height="800" fill="url(#bgtm)"/>
-  <text x="48" y="64" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Task manager — side panel</text>
-  <text x="48" y="94" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="16">Illustrative mock · fictional tasks, messages and projects · no real user data</text>
 
-  <rect x="48" y="130" width="1104" height="610" rx="16" fill="#0b1220" stroke="#334155"/>
-  <circle cx="80" cy="162" r="6" fill="#f87171"/>
-  <circle cx="100" cy="162" r="6" fill="#fbbf24"/>
-  <circle cx="120" cy="162" r="6" fill="#34d399"/>
-  <text x="150" y="168" fill="#64748b" font-family="system-ui, sans-serif" font-size="13">OpenCode Desktop — fictional-project / session-abc123</text>
+  <!-- Canvas bg -->
+  <rect class="bg" width="509" height="485"/>
 
-  <text x="90" y="240" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="15">Timeline</text>
-  <rect x="90" y="260" width="500" height="72" rx="10" fill="#162032" stroke="#334155"/>
-  <text x="110" y="288" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="12">assistant · todowrite (call tool_9f3a)</text>
-  <text x="110" y="312" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="13">Drafted a five-step plan for the demo project</text>
-  <rect x="90" y="348" width="500" height="56" rx="10" fill="#162032" stroke="#334155"/>
-  <text x="110" y="380" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="13">Current step: writing the mock dataset</text>
-  <text x="90" y="452" fill="#64748b" font-family="system-ui, sans-serif" font-size="12">The Go button focuses this session and drafts a reference to the call.</text>
-  <text x="90" y="474" fill="#64748b" font-family="system-ui, sans-serif" font-size="12">There is no public API to scroll the timeline to a message.</text>
+  <!-- Top header -->
+  <rect class="hdr" x="0" y="0" width="509" height="42"/>
+  <text x="16" y="28" class="textmuted">⟳ 191 mil</text>
+  <rect x="330" y="8" width="72" height="26" class="tab"/>
+  <text x="358" y="28" class="tabtext">Tasks ×</text>
+  <circle cx="470" cy="21" r="6" fill="#333"/>
+  <circle cx="486" cy="21" r="6" fill="#333"/>
+  <circle cx="502" cy="21" r="6" fill="#333"/>
 
-  <rect x="836" y="130" width="316" height="610" fill="#111827" stroke="#334155"/>
-  <rect x="850" y="150" width="288" height="580" rx="10" fill="#1f2937" stroke="#475569"/>
+  <!-- Panel -->
+  <rect x="0" y="42" width="509" height="443" class="panel"/>
+  <text x="16" y="72" class="text" font-weight="700">Session tasks</text>
+  <rect x="414" y="62" width="60" height="20" class="progress"/>
+  <text x="432" y="77" class="textmuted" font-weight="700">3/5</text>
+  <circle cx="482" cy="72" r="8" fill="#222" stroke="#333" stroke-width="1"/>
+  <path d="M477 69 l2 3 6-6" fill="none" stroke="#e8e8e8" stroke-width="1.4"/>
 
-  <g font-family="system-ui, sans-serif" font-size="12">
-    <text x="870" y="184" fill="#f8fafc" font-size="15" font-weight="700">Session tasks</text>
-    <rect x="1060" y="166" width="58" height="26" rx="7" fill="#334155"/>
-    <text x="1075" y="184" fill="#e2e8f0">3/5</text>
-    <text x="1120" y="184" fill="#94a3b8" font-size="14">↻</text>
+  <!-- Filter chips -->
+  <g transform="translate(14,102)">
+    <rect width="58" height="24" class="chip active"/><text x="29" y="21" class="chiptext" text-anchor="middle">All</text>
+    <rect x="66" width="70" height="24" class="chip"/><text x="101" y="21" class="chiptext" text-anchor="middle">Pending</text>
+    <rect x="144" width="86" height="24" class="chip"/><text x="187" y="21" class="chiptext" text-anchor="middle">In progress</text>
+    <rect x="238" width="76" height="24" class="chip"/><text x="276" y="21" class="chiptext" text-anchor="middle">Completed</text>
+    <rect x="322" width="72" height="24" class="chip"/><text x="358" y="21" class="chiptext" text-anchor="middle">Cancelled</text>
+  </g>
 
-    <rect x="870" y="200" width="248" height="5" rx="3" fill="#334155"/>
-    <rect x="870" y="200" width="148" height="5" rx="3" fill="#4ade80"/>
-
-    <rect x="866" y="216" width="256" height="30" rx="7" fill="#172033"/>
-    <rect x="869" y="219" width="52" height="24" rx="5" fill="#334155"/>
-    <text x="881" y="235" fill="#f1f5f9" font-weight="700">All</text>
-    <text x="929" y="235" fill="#94a3b8">Pending</text>
-    <text x="990" y="235" fill="#94a3b8">In progress</text>
-    <text x="1064" y="235" fill="#94a3b8">Done</text>
-
-    <rect x="866" y="258" width="256" height="54" rx="8" fill="#223049" stroke="#475569"/>
-    <text x="876" y="290" fill="#d1fae5" font-size="18">☑</text>
-    <rect x="900" y="271" width="66" height="19" rx="9" fill="#052e1b" stroke="#22c55e"/>
-    <text x="910" y="284" fill="#86efac" font-size="10">Completed</text>
-    <text x="976" y="289" fill="#e2e8f0">Define a fake schema</text>
-    <text x="1098" y="289" fill="#94a3b8" font-size="15">→</text>
-
-    <rect x="866" y="318" width="256" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
-    <text x="876" y="350" fill="#d1fae5" font-size="18">☑</text>
-    <rect x="900" y="329" width="66" height="19" rx="9" fill="#052e1b" stroke="#22c55e"/>
-    <text x="910" y="342" fill="#86efac" font-size="10">Completed</text>
-    <text x="976" y="349" fill="#e2e8f0" font-size="12">Add demo fixtures</text>
-    <text x="1098" y="349" fill="#94a3b8" font-size="15">→</text>
-
-    <rect x="866" y="378" width="256" height="54" rx="8" fill="#1f2937" stroke="#f59e0b"/>
-    <text x="876" y="410" fill="#fbbf24" font-size="18">☐</text>
-    <rect x="900" y="389" width="82" height="19" rx="9" fill="#3b2506" stroke="#f59e0b"/>
-    <text x="908" y="402" fill="#fcd34d" font-size="10">In progress</text>
-    <text x="990" y="409" fill="#f8fafc">Write the mock data</text>
-    <text x="1098" y="409" fill="#fbbf24" font-size="15">→</text>
-
-    <rect x="866" y="438" width="256" height="54" rx="8" fill="#1f2937" stroke="#475569"/>
-    <text x="876" y="470" fill="#94a3b8" font-size="18">☐</text>
-    <rect x="900" y="449" width="62" height="19" rx="9" fill="#334155" stroke="#64748b"/>
-    <text x="909" y="462" fill="#cbd5e1" font-size="10">Pending</text>
-    <text x="972" y="469" fill="#e2e8f0" font-size="12">Review the mock</text>
-    <text x="1098" y="469" fill="#94a3b8" font-size="15">→</text>
-
-    <rect x="866" y="498" width="256" height="54" rx="8" fill="#1a202c" stroke="#ef4444" stroke-opacity="0.5"/>
-    <text x="876" y="530" fill="#94a3b8" font-size="18">☐</text>
-    <rect x="900" y="509" width="72" height="19" rx="9" fill="#3b1418" stroke="#ef4444" stroke-opacity="0.6"/>
-    <text x="909" y="522" fill="#fca5a5" font-size="10">Cancelled</text>
-    <text x="980" y="529" fill="#94a3b8" font-size="12">Publish the fake report</text>
-    <text x="1098" y="529" fill="#94a3b8" font-size="15" opacity="0.5">→</text>
-
-    <rect x="870" y="576" width="248" height="42" rx="8" fill="#172033" stroke="#475569"/>
-    <text x="882" y="602" fill="#94a3b8" font-size="11">✓ checkboxes send a prompt to the agent</text>
-    <text x="870" y="648" fill="#64748b" font-size="10">Status chips cycle pending → in progress →</text>
-    <text x="870" y="662" fill="#64748b" font-size="10">completed → cancelled; Go drafts an origin ref.</text>
+  <!-- Task rows -->
+  <g transform="translate(14,140)">
+    <!-- row 1 done -->
+    <rect width="480" height="34" fill="#131313"/>
+    <rect x="16" y="12" width="16" height="16" class="chk done"/>
+    <path d="M20 16 l2.5 3 6-6" fill="none" stroke="#fff" stroke-width="1.8"/>
+    <rect x="122" y="9" width="70" height="18" class="badge.done"/><text x="157" y="21" class="badgetext" text-anchor="middle">Completed</text>
+    <text x="214" y="21" class="title">P0.1 Fix package.json files…</text>
+    <path d="M470 16 l2.5 2.5 6-6" class="chev"/>
+    <!-- row 2 done -->
+    <rect y="38" width="480" height="34" fill="#131313"/>
+    <rect x="16" y="50" width="16" height="16" class="chk done"/>
+    <path d="M20 56 l2.5 3 6-6" fill="none" stroke="#fff" stroke-width="1.8"/>
+    <rect x="122" y="47" width="70" height="18" class="badge.done"/><text x="157" y="59" class="badgetext" text-anchor="middle">Completed</text>
+    <text x="214" y="59" class="title">P0.2 Bump 0.1.2 + validate…</text>
+    <path d="M470 54 l2.5 2.5 6-6" class="chev"/>
+    <!-- row 3 in progress -->
+    <rect y="76" width="480" height="34" fill="#131313"/>
+    <rect x="16" y="88" width="16" height="16" class="chk"/>
+    <rect x="122" y="85" width="70" height="18" class="badge.ip"/><text x="157" y="97" class="badgetext" text-anchor="middle">In progress</text>
+    <text x="214" y="97" class="title">P0.3 Verify isolated install…</text>
+    <path d="M470 92 l2.5 2.5 6-6" class="chev"/>
+    <!-- row 4 pending -->
+    <rect y="114" width="480" height="34" fill="#131313"/>
+    <rect x="16" y="126" width="16" height="16" class="chk"/>
+    <rect x="122" y="123" width="70" height="18" class="badge.pend"/><text x="157" y="135" class="badgetext" text-anchor="middle">Pending</text>
+    <text x="214" y="135" class="title">P0.4 Close release verification…</text>
+    <path d="M470 130 l2.5 2.5 6-6" class="chev"/>
+    <!-- row 5 pending -->
+    <rect y="152" width="480" height="34" fill="#131313"/>
+    <rect x="16" y="164" width="16" height="16" class="chk"/>
+    <rect x="122" y="161" width="70" height="18" class="badge.pend"/><text x="157" y="173" class="badgetext" text-anchor="middle">Pending</text>
+    <text x="214" y="173" class="title">Analyze task-manager issue…</text>
+    <path d="M470 168 l2.5 2.5 6-6" class="chev"/>
   </g>
 </svg>

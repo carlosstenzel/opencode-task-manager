@@ -15,6 +15,12 @@ export type TodoOrigin = {
   content: string
 }
 
+export type TodoFilter = "all" | TodoStatus
+
+export type TodoCounts = Record<TodoFilter, number>
+
+export type TodoSnapshot = { todos: Todo[]; origins: TodoOrigin[] }
+
 export type TodoProgress = {
   done: number
   total: number
@@ -25,29 +31,11 @@ export type TodoTone = "pending" | "progress" | "done" | "cancelled"
 
 const statuses = new Set<unknown>(["pending", "in_progress", "completed", "cancelled"])
 
-// The experimental `todowrite` tool keeps no server state: the current list is the input of the latest completed call
-// before the revert boundary. Adapted from the app's own session/composer/todos.ts.
-export function sessionTodos(messages: readonly SessionMessageInfo[], boundary?: string): Todo[] {
-  const end = boundary ? messages.findIndex((message) => message.id === boundary) : -1
-  const input = messages
-    .slice(0, end === -1 ? messages.length : end)
-    .flatMap((message) => (message.type === "assistant" ? message.content : []))
-    .findLast((item) => item.type === "tool" && item.name === "todowrite" && item.state.status === "completed")
-  const todos = input?.type === "tool" && input.state.status === "completed" ? input.state.input.todos : undefined
-
-  if (!Array.isArray(todos)) return []
-
-  return todos.flatMap((item: unknown) => {
-    if (typeof item !== "object" || item === null || !("content" in item) || typeof item.content !== "string") return []
-    if (!item.content) return []
-    const status = "status" in item && statuses.has(item.status) ? (item.status as TodoStatus) : "pending"
-
-    return [{ content: item.content, status }]
-  })
-}
-
-/** Origins aligned by index with `sessionTodos(messages, boundary)`. */
-export function originOf(messages: readonly SessionMessageInfo[], boundary?: string): TodoOrigin[] {
+/**
+ * The experimental `todowrite` tool keeps no server state: the current list is the input of the latest completed call
+ * before the revert boundary. Todos and origins are built in one pass so their indexes cannot diverge.
+ */
+export function sessionSnapshot(messages: readonly SessionMessageInfo[], boundary?: string): TodoSnapshot {
   const end = boundary ? messages.findIndex((message) => message.id === boundary) : -1
   const window = messages.slice(0, end === -1 ? messages.length : end)
 
@@ -57,24 +45,47 @@ export function originOf(messages: readonly SessionMessageInfo[], boundary?: str
     for (let j = message.content.length - 1; j >= 0; j--) {
       const part = message.content[j]
       if (part.type !== "tool" || part.name !== "todowrite" || part.state.status !== "completed") continue
-      const todos = part.state.input.todos
-      if (!Array.isArray(todos)) return []
+      const items = part.state.input.todos
+      if (!Array.isArray(items)) return { todos: [], origins: [] }
 
-      return todos.flatMap((item: unknown): TodoOrigin[] => {
-        if (typeof item !== "object" || item === null || !("content" in item) || typeof item.content !== "string") return []
-        if (!item.content) return []
-        return [
-          {
-            toolID: part.id,
-            messageID: message.id,
-            created: part.time.created,
-            content: item.content,
-          },
-        ]
-      })
+      const todos: Todo[] = []
+      const origins: TodoOrigin[] = []
+      for (const item of items as unknown[]) {
+        if (typeof item !== "object" || item === null || !("content" in item) || typeof item.content !== "string") continue
+        if (!item.content) continue
+        const status = "status" in item && statuses.has(item.status) ? (item.status as TodoStatus) : "pending"
+
+        todos.push({ content: item.content, status })
+        origins.push({
+          toolID: part.id,
+          messageID: message.id,
+          created: part.time.created,
+          content: item.content,
+        })
+      }
+      return { todos, origins }
     }
   }
-  return []
+  return { todos: [], origins: [] }
+}
+
+/** Compatibility wrapper returning `sessionSnapshot(messages, boundary).todos`. */
+export function sessionTodos(messages: readonly SessionMessageInfo[], boundary?: string): Todo[] {
+  return sessionSnapshot(messages, boundary).todos
+}
+
+/** Origins aligned by index with `sessionTodos(messages, boundary)`. */
+export function originOf(messages: readonly SessionMessageInfo[], boundary?: string): TodoOrigin[] {
+  return sessionSnapshot(messages, boundary).origins
+}
+
+export function todoCounts(todos: readonly Todo[]): TodoCounts {
+  const counts: TodoCounts = { all: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0 }
+  for (const todo of todos) {
+    counts.all++
+    counts[todo.status]++
+  }
+  return counts
 }
 
 /** Finished means completed or cancelled, matching the app's own `todoFinished`. */
