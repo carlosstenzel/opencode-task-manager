@@ -11,7 +11,7 @@ import {
   type SessionPanelMenuItem,
 } from "@opencode/plugin/gui"
 import type { SessionMessageInfo } from "@opencode/client/promise"
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import {
   currentTodo,
   progress,
@@ -150,6 +150,7 @@ export default Plugin.define({
     const [filter, setFilter] = createSignal<Filter>("all")
     const [focused, setFocused] = createSignal<number | undefined>(undefined)
     const [busy, setBusy] = createSignal(false)
+    let listEl: HTMLDivElement | undefined
 
     const statusNames = (): Record<TodoStatus, string> => ({
       pending: ctx.t("todos.status.pending"),
@@ -225,12 +226,44 @@ export default Plugin.define({
       if (current) ctx.layout.open(panelKey(), current)
     }
 
+    // The host clips panel overflow without scrolling, so the list owns its
+    // scroll offset and persists it per session through the host layout API.
+    function saveScroll(el: HTMLDivElement) {
+      const current = session()
+      if (current) ctx.layout.scroll.set(current, panelKey(), { x: el.scrollLeft, y: el.scrollTop })
+    }
+
+    function restoreScroll(el: HTMLDivElement) {
+      const current = session()
+      if (!current) return
+      el.scrollTop = ctx.layout.scroll.get(current, panelKey())?.y ?? 0
+    }
+
+    function scrollFocusedRow() {
+      const index = focused()
+      if (index === undefined || !listEl) return
+      listEl.querySelectorAll<HTMLElement>(".tm-row")[index]?.scrollIntoView({ block: "nearest" })
+    }
+
+    createEffect(() => {
+      focused()
+      queueMicrotask(scrollFocusedRow)
+    })
+
+    createEffect(() => {
+      const current = session()
+      if (!current || !listEl) return
+      listEl.scrollTop = ctx.layout.scroll.get(current, panelKey())?.y ?? 0
+      queueMicrotask(scrollFocusedRow)
+    })
+
     function focusTodo(todo: Todo) {
       const index = view().todos.indexOf(todo)
       if (index === -1) return
       setFilter("all")
       setFocused(index)
       openPanel()
+      queueMicrotask(scrollFocusedRow)
     }
 
     function goToOrigin(origin: TodoOrigin) {
@@ -364,7 +397,15 @@ export default Plugin.define({
                   </div>
                 }
               >
-                <div class="tm-list">
+                <div
+                  class="tm-list"
+                  ref={(el) => {
+                    listEl = el
+                    restoreScroll(el)
+                    queueMicrotask(scrollFocusedRow)
+                  }}
+                  onScroll={(event) => saveScroll(event.currentTarget)}
+                >
                   <For each={filtered()}>
                     {(todo) => {
                       const index = view().todos.indexOf(todo)
