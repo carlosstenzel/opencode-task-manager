@@ -8,6 +8,8 @@ export const css = /* css */ `
   flex-direction: column;
   gap: 8px;
   padding: 10px 8px;
+  height: 100%;
+  box-sizing: border-box;
   min-height: 0;
   font-size: 13px;
   line-height: 1.35;
@@ -109,8 +111,13 @@ export const css = /* css */ `
 
 .tm-list {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .tm-row {
