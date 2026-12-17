@@ -12,11 +12,12 @@ function readWorkflow(path: string) {
 
 test("CI installs dependencies and runs every verification gate", () => {
   const ci = readWorkflow(ciPath)
-  const commands = ["npm ci", "npm run typecheck", "npm test", "npm run build", "npm pack --dry-run"]
+  const commands = ["npm ci", "npm run typecheck", "npm test", "npm pack --dry-run"]
 
   for (const command of commands) {
     assert.ok(ci.includes(command), `CI workflow must run ${command}`)
   }
+  assert.equal(ci.includes("npm run build"), false, "CI no longer needs a GUI bundle build")
 })
 
 test("release uses OIDC to publish npm and GitHub releases", () => {
@@ -26,6 +27,7 @@ test("release uses OIDC to publish npm and GitHub releases", () => {
   for (const value of required) {
     assert.ok(release.includes(value), `release workflow must contain ${value}`)
   }
+  assert.equal(release.includes("npm run build"), false, "release no longer needs a GUI bundle build")
 })
 
 test("release does not configure an npm auth token", () => {

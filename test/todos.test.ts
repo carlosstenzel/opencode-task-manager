@@ -1,7 +1,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import type { SessionMessageInfo } from "@opencode/client/promise"
-import { currentTodo, originOf, progress, sessionSnapshot, sessionTodos, todoCounts } from "../src/todos.ts"
+import { createRequire } from "node:module"
+
+const require = createRequire(import.meta.url)
+const { currentTodo, originOf, progress, sessionSnapshot, sessionTodos, todoCounts, todoFinished, statusLabel, tone } = require("../gui/todos.js")
 
 function tool(id: string, todos: unknown, status = "completed") {
   return {
@@ -13,24 +15,24 @@ function tool(id: string, todos: unknown, status = "completed") {
   }
 }
 
-function assistant(id: string, ...content: unknown[]): SessionMessageInfo {
-  return { id, type: "assistant", content } as unknown as SessionMessageInfo
+function assistant(id: string, ...content: unknown[]) {
+  return { id, type: "assistant", content }
 }
 
-function user(id: string): SessionMessageInfo {
-  return { id, type: "user" } as unknown as SessionMessageInfo
+function user(id: string) {
+  return { id, type: "user" }
 }
 
 test("sessionTodos uses the latest completed todowrite", () => {
   const messages = [assistant("m1", tool("t1", [{ content: "old", status: "pending" }])), assistant("m2", tool("t2", [{ content: "new", status: "completed" }]))]
   assert.deepEqual(sessionTodos(messages), [{ content: "new", status: "completed" }])
-  assert.deepEqual(originOf(messages).map((origin) => origin.toolID), ["t2"])
+  assert.deepEqual(originOf(messages).map((origin: { toolID: string }) => origin.toolID), ["t2"])
 })
 
 test("sessionTodos ignores a later incomplete call", () => {
   const messages = [assistant("m1", tool("t1", [{ content: "keep", status: "pending" }])), assistant("m2", tool("t2", [{ content: "ignore" }], "running"))]
   assert.deepEqual(sessionTodos(messages), [{ content: "keep", status: "pending" }])
-  assert.deepEqual(originOf(messages).map((origin) => origin.toolID), ["t1"])
+  assert.deepEqual(originOf(messages).map((origin: { toolID: string }) => origin.toolID), ["t1"])
 })
 
 test("sessionTodos does not fall back when the latest completed input is malformed", () => {
@@ -54,7 +56,7 @@ test("todos and origins apply identical validation and status fallback", () => {
   const messages = [assistant("m1", tool("t1", input))]
   const todos = sessionTodos(messages)
   assert.deepEqual(todos, [{ content: "pending", status: "pending" }, { content: "odd", status: "pending" }, { content: "done", status: "completed" }])
-  assert.deepEqual(originOf(messages).map((origin) => origin.content), todos.map((todo) => todo.content))
+  assert.deepEqual(originOf(messages).map((origin: { content: string }) => origin.content), todos.map((todo: { content: string }) => todo.content))
   assert.deepEqual(originOf(messages)[0], { toolID: "t1", messageID: "m1", created: 1, content: "pending" })
 })
 
@@ -73,7 +75,7 @@ test("sessionSnapshot returns todos and origins from the same tool call", () => 
   const messages = [assistant("m1", tool("t1", [{ content: "same", status: "pending" }, { content: "same", status: "completed" }]))]
   const snapshot = sessionSnapshot(messages)
   assert.deepEqual(snapshot.todos, [{ content: "same", status: "pending" }, { content: "same", status: "completed" }])
-  assert.deepEqual(snapshot.origins.map((origin) => origin.content), ["same", "same"])
+  assert.deepEqual(snapshot.origins.map((origin: { content: string }) => origin.content), ["same", "same"])
   assert.notEqual(snapshot.todos[0], snapshot.todos[1])
   assert.equal(snapshot.todos.indexOf(snapshot.todos[0]!), 0)
   assert.equal(snapshot.todos.indexOf(snapshot.todos[1]!), 1)
@@ -84,10 +86,22 @@ test("sessionTodos and originOf delegate to identical snapshot data", () => {
   const snapshot = sessionSnapshot(messages)
   assert.deepEqual(sessionTodos(messages), snapshot.todos)
   assert.deepEqual(originOf(messages), snapshot.origins)
-  assert.deepEqual(snapshot.origins.map((origin) => origin.content), snapshot.todos.map((todo) => todo.content))
+  assert.deepEqual(snapshot.origins.map((origin: { content: string }) => origin.content), snapshot.todos.map((todo: { content: string }) => todo.content))
 })
 
 test("todoCounts counts every filter", () => {
   assert.deepEqual(todoCounts([]), { all: 0, pending: 0, in_progress: 0, completed: 0, cancelled: 0 })
   assert.deepEqual(todoCounts([{ content: "a", status: "pending" }, { content: "b", status: "in_progress" }, { content: "c", status: "completed" }, { content: "d", status: "cancelled" }, { content: "e", status: "pending" }]), { all: 5, pending: 2, in_progress: 1, completed: 1, cancelled: 1 })
+})
+
+test("status helpers map every status consistently", () => {
+  assert.equal(statusLabel("pending"), "Pending")
+  assert.equal(statusLabel("in_progress"), "In progress")
+  assert.equal(statusLabel("completed", { completed: "Feito" }), "Feito")
+  assert.equal(tone("in_progress"), "progress")
+  assert.equal(tone("completed"), "done")
+  assert.equal(tone("cancelled"), "cancelled")
+  assert.equal(todoFinished({ content: "a", status: "completed" }), true)
+  assert.equal(todoFinished({ content: "a", status: "cancelled" }), true)
+  assert.equal(todoFinished({ content: "a", status: "pending" }), false)
 })

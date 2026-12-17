@@ -1,29 +1,25 @@
 {
   "name": "@carlosstenzel/opencode-task-manager",
-  "version": "0.2.2",
-  "description": "Sidebar for OpenCode's native todowrite todos: checkboxes, progress, filters and best-effort go-to-origin, in the Electron desktop GUI.",
-  "license": "MIT",
-  "author": "Carlos Stenzel",
+  "version": "0.3.0",
+  "description": "Shows the agent's native todowrite todos in OpenCode Desktop's side panel, with checkboxes, progress, filters and go-to-origin.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./package.json": "./package.json"
   },
   "files": [
     "src",
-    "dist",
+    "gui",
     "README.md",
     "README-pt-br.md",
     "docs/images",
     "LICENSE"
   ],
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p gui/tsconfig.json",
     "test": "node --test \"test/*.test.ts\"",
-    "prepack": "npm run typecheck && npm run build"
+    "prepack": "npm run typecheck && npm test"
   },
   "keywords": [
     "opencode",
@@ -34,33 +30,24 @@
     "sidebar",
     "desktop"
   ],
+  "author": "Carlos Stenzel",
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/carlosstenzel/opencode-task-manager.git"
+    "url": "https://github.com/carlosstenzel/opencode-task-manager.git"
+  },
+  "homepage": "https://github.com/carlosstenzel/opencode-task-manager#readme",
+  "bugs": {
+    "url": "https://github.com/carlosstenzel/opencode-task-manager/issues"
   },
   "publishConfig": {
     "access": "public"
   },
-  "peerDependencies": {
-    "@opencode/client": ">=0",
-    "@opencode/plugin": ">=0",
-    "effect": ">=0",
-    "solid-js": ">=1.9.0"
-  },
-  "peerDependenciesMeta": {
-    "@opencode/client": {
-      "optional": true
-    },
-    "effect": {
-      "optional": true
-    }
+  "dependencies": {
+    "@opencode/plugin": "^2.6.0"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.4.3",
     "@types/node": "^24.0.0",
-    "solid-js": "^1.9.0",
-    "typescript": "^5.8.0",
-    "vite": "^7.0.0",
-    "vite-plugin-solid": "^2.11.0"
+    "typescript": "^5.8.0"
   }
 }
