@@ -26,6 +26,8 @@
   "todos.checkbox": "Mark \"{{content}}\" as completed",
   "todos.uncheck": "Mark \"{{content}}\" as pending",
   "todos.cycle": "Change task status",
+  "todos.description.expand": "Show description",
+  "todos.description.collapse": "Hide description",
   "todos.origin": "Go to origin",
   "todos.origin.tooltip": "Scroll the timeline to the todowrite call that set this task",
   "todos.origin.draft": "todowrite {{tool}} (message {{message}})",

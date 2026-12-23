@@ -24,7 +24,7 @@ The GUI part targets the current desktop plugin API (`plugin.toml` + CommonJS `i
 
 Illustrative image with fictional tasks, message ids and project names (no real data):
 
-![Task manager side panel](docs/images/todo-manager-panel.svg)
+![Task Manager hero banner](docs/images/task-manager-hero.jpeg)
 
 ## Requirements
 

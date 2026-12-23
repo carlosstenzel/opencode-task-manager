@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { createRequire } from "node:module"
 
 const require = createRequire(import.meta.url)
-const { currentTodo, originOf, progress, sessionSnapshot, sessionTodos, todoCounts, todoFinished, statusLabel, tone } = require("../gui/todos.js")
+const { currentTodo, originOf, progress, sessionSnapshot, sessionTodos, splitContent, todoCounts, todoFinished, statusLabel, tone } = require("../gui/todos.js")
 
 function tool(id: string, todos: unknown, status = "completed") {
   return {
@@ -104,4 +104,19 @@ test("status helpers map every status consistently", () => {
   assert.equal(todoFinished({ content: "a", status: "completed" }), true)
   assert.equal(todoFinished({ content: "a", status: "cancelled" }), true)
   assert.equal(todoFinished({ content: "a", status: "pending" }), false)
+})
+
+test("splitContent separates a Jira-style title from the description", () => {
+  assert.deepEqual(splitContent("Fix login"), { title: "Fix login", description: "" })
+  assert.deepEqual(splitContent("Fix login\n\nUsers cannot log in.\nCheck the token refresh."), {
+    title: "Fix login",
+    description: "Users cannot log in.\nCheck the token refresh.",
+  })
+})
+
+test("splitContent normalizes whitespace, CRLF and non-strings", () => {
+  assert.deepEqual(splitContent("  Title  \r\n\r\n  Detail  \r\n"), { title: "Title", description: "Detail" })
+  assert.deepEqual(splitContent(""), { title: "", description: "" })
+  assert.deepEqual(splitContent(null), { title: "", description: "" })
+  assert.deepEqual(splitContent(42), { title: "", description: "" })
 })

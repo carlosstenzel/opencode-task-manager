@@ -1,6 +1,6 @@
 {
   "name": "@carlosstenzel/opencode-task-manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Shows the agent's native todowrite todos in OpenCode Desktop's side panel, with checkboxes, progress, filters and go-to-origin.",
   "type": "module",
   "exports": {

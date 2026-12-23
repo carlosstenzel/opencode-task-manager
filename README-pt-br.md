@@ -24,7 +24,7 @@ A parte GUI usa a API atual de plugins do desktop (`plugin.toml` + `init.js` em 
 
 Imagem ilustrativa com tarefas, ids de mensagem e projetos fictícios (nenhum dado real):
 
-![Painel lateral do gerenciador de tarefas](docs/images/todo-manager-panel.svg)
+![Banner do Gerenciador de Tarefas](docs/images/task-manager-hero.jpeg)
 
 ## Requisitos
 

@@ -26,6 +26,8 @@
   "todos.checkbox": "Marcar \"{{content}}\" como concluída",
   "todos.uncheck": "Marcar \"{{content}}\" como pendente",
   "todos.cycle": "Alterar status da tarefa",
+  "todos.description.expand": "Mostrar descrição",
+  "todos.description.collapse": "Ocultar descrição",
   "todos.origin": "Ir para a origem",
   "todos.origin.tooltip": "Rolar a linha do tempo até a chamada todowrite que definiu esta tarefa",
   "todos.origin.draft": "todowrite {{tool}} (mensagem {{message}})",

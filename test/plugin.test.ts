@@ -15,11 +15,10 @@ const pt = JSON.parse(read("../gui/locales/pt.json"))
 test("manifest targets the new desktop GUI plugin contract", () => {
   assert.match(manifest, /^id = "task-manager"$/m)
   assert.match(manifest, /^name = "Task Manager"$/m)
-  assert.match(manifest, /^version = "0\.3\.0"$/m)
+  assert.match(manifest, new RegExp(`^version = "${packageJson.version.replaceAll(".", "\\.")}"$`, "m"))
   assert.match(manifest, /^contract = "1\.21"$/m)
   assert.match(manifest, /^entry = "init\.js"$/m)
   assert.match(manifest, /^capabilities = \["server-write"\]$/m)
-  assert.equal(packageJson.version, "0.3.0")
   assert.equal(packageJson.exports["./gui-experimental"], "./gui/plugin.toml")
   assert.ok(packageJson.files.includes("gui"))
 })
@@ -56,11 +55,31 @@ test("task updates go through the server prompt API with capability-backed reque
   assert.ok(manifest.includes('"server-write"'))
 })
 
-test("messages are read newest-first and reversed before chronological todo scanning", () => {
+test("messages are streamed newest-first and scanned page by page", () => {
   assert.ok(init.includes("order=desc"))
-  assert.ok(init.includes("todos.findTodoSnapshot(eligible.slice().reverse())"))
-  assert.ok(init.includes("todos.findTodoSnapshot(desc.slice().reverse())"))
+  assert.ok(init.includes("todos.findTodoSnapshot([message])"))
+  assert.equal(init.includes("desc = desc.concat(data)"), false)
+  assert.ok(init.includes("PAGE_LIMIT = 50"))
+  assert.ok(init.includes("MAX_PAGES = 20"))
   assert.ok(todos.includes("for (let i = messages.length - 1; i >= 0; i--)"))
+})
+
+test("only todo-relevant server events invalidate the cache", () => {
+  assert.ok(init.includes('Server.OnEvent("session."'))
+  assert.ok(init.includes("session.tool.success"))
+  assert.ok(init.includes("session.revert"))
+  assert.ok(init.includes("session.execution."))
+  assert.ok(init.includes("task.delay(1,"))
+})
+
+test("signal connections are disconnected on dispose", () => {
+  assert.ok(init.includes("connections.push("))
+  assert.ok(init.includes("connection.Disconnect()"))
+})
+
+test("panel memo versions use data revisions instead of the redraw signal", () => {
+  assert.equal(init.includes("changed.Version()"), false)
+  assert.ok(init.includes("entry.rev"))
 })
 
 test("the task list is a virtual list with persisted scroll and focus restore", () => {
@@ -96,8 +115,20 @@ test("locale catalogs have the same keys and interpolate placeholders", () => {
   assert.ok(pt["todos.count"].includes("{{done}}"))
 })
 
+test("each task renders a title and an expandable description", () => {
+  assert.ok(init.includes("todos.splitContent("))
+  assert.ok(init.includes('key: "title"'))
+  assert.ok(init.includes('key: "description"'))
+  assert.ok(init.includes("maxLines: 2"))
+  assert.ok(init.includes("fadeOut: true"))
+  assert.ok(init.includes("toggleExpand("))
+  assert.ok(init.includes("todos.description.expand"))
+  assert.ok(todos.includes("function splitContent("))
+  assert.ok(todos.includes("splitContent,"))
+})
+
 test("local icons are sanitized currentColor SVGs", () => {
-  for (const icon of ["task", "refresh", "origin"]) {
+  for (const icon of ["task", "refresh", "origin", "chevron-right", "chevron-down"]) {
     const path = `../gui/icons/${icon}.svg`
     assert.ok(existsSync(fileURLToPath(new URL(path, import.meta.url))), `missing ${path}`)
     const svg = read(path)

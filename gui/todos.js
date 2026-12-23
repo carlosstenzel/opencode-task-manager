@@ -108,6 +108,18 @@ function todoFinished(todo) {
   return Boolean(todo && (todo.status === "completed" || todo.status === "cancelled"));
 }
 
+// A todo's content can be a Jira-style ticket: the first line is the title,
+// the remaining lines are the description.
+function splitContent(content) {
+  const value = typeof content === "string" ? content.replace(/\r\n?/g, "\n").trim() : "";
+  const newline = value.indexOf("\n");
+  if (newline === -1) return { title: value, description: "" };
+  return {
+    title: value.slice(0, newline).trim(),
+    description: value.slice(newline + 1).trim(),
+  };
+}
+
 function currentTodo(todos) {
   const list = todos || [];
   const inProgress = list.find((todo) => todo && todo.status === "in_progress");
@@ -132,4 +144,5 @@ module.exports = {
   tone,
   currentTodo,
   todoFinished,
+  splitContent,
 };

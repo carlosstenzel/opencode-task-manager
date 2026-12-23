@@ -1,6 +1,6 @@
 id = "task-manager"
 name = "Task Manager"
-version = "0.3.0"
+version = "0.3.1"
 contract = "1.21"
 description = "Shows the agent's native todowrite todos in a side panel."
 entry = "init.js"

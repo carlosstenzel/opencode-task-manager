@@ -3,8 +3,8 @@ const ui = require("@opencode/ui")
 const todos = require("./todos.js")
 
 const PANEL_ID = "main"
-const PAGE_LIMIT = 200
-const MAX_PAGES = 50
+const PAGE_LIMIT = 50
+const MAX_PAGES = 20
 const ROW_HEIGHT = 40
 const FILTERS = ["all", "pending", "in_progress", "completed", "cancelled"]
 const NEXT_STATUS = {
@@ -55,10 +55,13 @@ module.exports = plugin.defineWindow((ctx) => {
   const cache = new Map()
   const filters = new Map()
   const focused = new Map()
+  const expanded = new Set()
   const restored = new Set()
+  const connections = []
 
   let disposed = false
   let invalidateTimer = null
+  let expandSeq = 0
 
   function redraw() {
     if (!disposed) changed.Fire()
@@ -70,6 +73,12 @@ module.exports = plugin.defineWindow((ctx) => {
       task.cancel(invalidateTimer)
       invalidateTimer = null
     }
+    for (const connection of connections) {
+      try {
+        if (connection && typeof connection.Disconnect === "function") connection.Disconnect()
+      } catch (_) {}
+    }
+    connections.length = 0
   })
 
   function localeId() {
@@ -101,6 +110,7 @@ module.exports = plugin.defineWindow((ctx) => {
       entry = {
         key,
         sessionId: session.id,
+        serverId: session.serverId,
         status: "idle",
         snapshot: null,
         error: null,
@@ -112,6 +122,7 @@ module.exports = plugin.defineWindow((ctx) => {
         seq: 0,
         loading: false,
         stale: false,
+        rev: 0,
       }
       cache.set(key, entry)
     }
@@ -135,15 +146,11 @@ module.exports = plugin.defineWindow((ctx) => {
     }
 
     let cursor = null
-    let desc = []
-    let boundaryIndex = -1
-    let boundarySeen = !boundary
-    let snapshot = null
+    let seenBoundary = !boundary
+    let fallback = null
 
     for (let page = 0; page < MAX_PAGES; page += 1) {
-      const query = cursor
-        ? `limit=${PAGE_LIMIT}&cursor=${encodeURIComponent(cursor)}`
-        : `limit=${PAGE_LIMIT}&order=desc`
+      const query = `limit=${PAGE_LIMIT}&order=desc${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`
       const response = await Server.RequestAsync(
         "GET",
         `/api/session/${encoded}/message?${query}`,
@@ -153,19 +160,18 @@ module.exports = plugin.defineWindow((ctx) => {
       if (!response || !response.ok) throw new Error(responseError(response))
       const body = response.json && typeof response.json === "object" ? response.json : {}
       const data = Array.isArray(body.data) ? body.data : []
-      desc = desc.concat(data)
 
-      if (boundary && !boundarySeen) {
-        const index = desc.findIndex((message) => message && message.id === boundary)
-        if (index !== -1) {
-          boundaryIndex = index
-          boundarySeen = true
+      for (let index = 0; index < data.length; index += 1) {
+        const message = data[index]
+        if (!seenBoundary) {
+          if (message && message.id === boundary) {
+            seenBoundary = true
+            continue
+          }
+          if (!fallback) fallback = todos.findTodoSnapshot([message])
+          continue
         }
-      }
-
-      if (boundarySeen) {
-        const eligible = boundary ? desc.slice(boundaryIndex + 1) : desc
-        snapshot = todos.findTodoSnapshot(eligible.slice().reverse())
+        const snapshot = todos.findTodoSnapshot([message])
         if (snapshot) return snapshot
       }
 
@@ -174,11 +180,7 @@ module.exports = plugin.defineWindow((ctx) => {
       cursor = next
     }
 
-    if (boundary && !boundarySeen) {
-      snapshot = todos.findTodoSnapshot(desc.slice().reverse())
-      if (snapshot) return snapshot
-    }
-    return snapshot || { todos: [], origins: [] }
+    return fallback || { todos: [], origins: [] }
   }
 
   function startFetch(session, entry, token, manual) {
@@ -187,6 +189,7 @@ module.exports = plugin.defineWindow((ctx) => {
     entry.loading = true
     entry.error = null
     if (!entry.snapshot) entry.status = "loading"
+    entry.rev += 1
     const seq = ++entry.seq
     const tokenAtStart = token
 
@@ -207,6 +210,7 @@ module.exports = plugin.defineWindow((ctx) => {
           entry.attemptedToken = tokenAtStart
         }
         if (!entry.snapshot) entry.status = "error"
+        entry.rev += 1
         if (manual) Toast.Error(I18n.T("todos.error"), entry.error)
         redraw()
         return
@@ -226,6 +230,7 @@ module.exports = plugin.defineWindow((ctx) => {
         entry.attemptedToken = tokenAtStart
         entry.token = tokenAtStart
       }
+      entry.rev += 1
       if (manual) Toast.Success(I18n.T("todos.refreshed"))
       redraw()
     })
@@ -262,31 +267,56 @@ module.exports = plugin.defineWindow((ctx) => {
     redraw()
   }
 
+  function pruneSessions() {
+    for (const [key, entry] of cache) {
+      if (getSession(entry.sessionId, entry.serverId)) continue
+      cache.delete(key)
+      filters.delete(entry.sessionId)
+      focused.delete(entry.sessionId)
+      for (const expandKey of Array.from(expanded)) {
+        if (expandKey.startsWith(entry.sessionId + ":")) expanded.delete(expandKey)
+      }
+      for (const restoreKey of Array.from(restored)) {
+        if (restoreKey.split(":")[1] === entry.sessionId) restored.delete(restoreKey)
+      }
+    }
+  }
+
   function scheduleInvalidate() {
     if (invalidateTimer != null) return
-    invalidateTimer = task.delay(0.25, () => {
+    invalidateTimer = task.delay(1, () => {
       invalidateTimer = null
       if (!disposed) invalidateAll()
     })
   }
 
-  if (Sessions.Changed && typeof Sessions.Changed.Connect === "function") {
-    Sessions.Changed.Connect(() => redraw())
+  function connect(signal, callback) {
+    if (!signal || typeof signal.Connect !== "function") return
+    connections.push(signal.Connect(callback))
   }
-  if (Sessions.RoutedChanged && typeof Sessions.RoutedChanged.Connect === "function") {
-    Sessions.RoutedChanged.Connect(() => redraw())
+
+  function todoRelevant(type) {
+    return (
+      type === "session.tool.success" ||
+      type === "session.tool.failed" ||
+      type.startsWith("session.execution.") ||
+      type.startsWith("session.revert")
+    )
   }
-  if (I18n.Changed && typeof I18n.Changed.Connect === "function") {
-    I18n.Changed.Connect(() => redraw())
-  }
-  if (Server.Connected && typeof Server.Connected.Connect === "function") {
-    Server.Connected.Connect(() => invalidateAll())
-  }
+
+  connect(Sessions.Changed, () => redraw())
+  connect(Sessions.RoutedChanged, () => redraw())
+  connect(I18n.Changed, () => redraw())
+  connect(Server.Connected, () => invalidateAll())
   if (typeof Server.OnEvent === "function") {
-    Server.OnEvent("session.", { server: "*" }).Connect((event) => {
+    connect(Server.OnEvent("session.", { server: "*" }), (event) => {
       if (!event || typeof event.type !== "string") return
-      if (!/^session\.(tool|message|revert|idle|created|deleted|forked|archived|unarchived)/.test(event.type)) return
-      scheduleInvalidate()
+      if (event.type === "session.deleted") {
+        pruneSessions()
+        scheduleInvalidate()
+        return
+      }
+      if (todoRelevant(event.type)) scheduleInvalidate()
     })
   }
 
@@ -299,11 +329,13 @@ module.exports = plugin.defineWindow((ctx) => {
     const entry = getEntry(session)
     entry.scheduleSeq += 1
     entry.scheduled = false
-    entry.seq += 1
-    entry.inflight = false
-    entry.stale = false
     entry.attemptedToken = null
     entry.token = null
+    if (entry.inflight) {
+      entry.stale = true
+      if (manual) redraw()
+      return
+    }
     startFetch(session, entry, sessionToken(session), Boolean(manual))
     if (manual) redraw()
   }
@@ -324,6 +356,18 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function getFilter(sessionId) {
     return filters.get(sessionId) || "all"
+  }
+
+  function expandKey(session, index) {
+    return `${session.id}:${index}`
+  }
+
+  function toggleExpand(session, index) {
+    const key = expandKey(session, index)
+    if (expanded.has(key)) expanded.delete(key)
+    else expanded.add(key)
+    expandSeq += 1
+    redraw()
   }
 
   async function instruct(sessionId, content, status) {
@@ -495,7 +539,9 @@ module.exports = plugin.defineWindow((ctx) => {
     const todo = item.todo
     const origin = item.origin
     const finished = todos.todoFinished(todo)
-    const checkLabel = I18n.T(finished ? "todos.uncheck" : "todos.checkbox", { content: clip(todo.content) })
+    const parts = todos.splitContent(todo.content)
+    const isExpanded = expanded.has(expandKey(session, item.index))
+    const checkLabel = I18n.T(finished ? "todos.uncheck" : "todos.checkbox", { content: clip(parts.title) })
     const isFocused = focused.get(session.id) === item.index
     return ui.row(
       {
@@ -526,16 +572,42 @@ module.exports = plugin.defineWindow((ctx) => {
           help: I18n.T("todos.cycle"),
           onPress: view.Handler(() => cycle(session.id, todo)),
         }),
-        ui.text(todo.content, {
-          key: "text",
-          size: 13,
-          lineHeight: 18,
-          color: finished ? "text-muted" : "text-base",
-          grow: 1,
-          wrap: true,
-          maxLines: 2,
-          help: todo.content,
-        }),
+        ui.col({ key: "content", grow: 1, gap: 1 }, [
+          ui.text(parts.title, {
+            key: "title",
+            size: 13,
+            lineHeight: 18,
+            weight: "medium",
+            color: finished ? "text-muted" : "text-base",
+            truncate: true,
+            help: todo.content,
+          }),
+          ...(parts.description
+            ? [
+                ui.text(parts.description, {
+                  key: "description",
+                  size: 12,
+                  lineHeight: 16,
+                  color: "text-muted",
+                  wrap: true,
+                  ...(isExpanded ? {} : { maxLines: 2, fadeOut: true }),
+                }),
+              ]
+            : []),
+        ]),
+        ...(parts.description
+          ? [
+              ui.iconButton({
+                key: "expand",
+                icon: isExpanded ? "chevron-down" : "chevron-right",
+                variant: "ghost",
+                size: "small",
+                label: I18n.T(isExpanded ? "todos.description.collapse" : "todos.description.expand"),
+                help: I18n.T(isExpanded ? "todos.description.collapse" : "todos.description.expand"),
+                onPress: view.Handler(() => toggleExpand(session, item.index)),
+              }),
+            ]
+          : []),
         ui.iconButton({
           key: "origin",
           icon: "origin",
@@ -552,7 +624,7 @@ module.exports = plugin.defineWindow((ctx) => {
     )
   }
 
-  function buildEmpty(session, filtered) {
+  function buildEmpty(view, session, filtered) {
     if (filtered) {
       return ui.col(
         { key: "empty-filtered", w: "full", grow: 1, center: true, gap: 8, pad: 16 },
@@ -570,10 +642,10 @@ module.exports = plugin.defineWindow((ctx) => {
             text: I18n.T("todos.clearFilter"),
             variant: "outline",
             size: "small",
-            onPress: () => {
+            onPress: view.Handler(() => {
               setFilter(session.id, "all")
               redraw()
-            },
+            }),
           }),
         ],
       )
@@ -601,7 +673,7 @@ module.exports = plugin.defineWindow((ctx) => {
     )
   }
 
-  function buildList(view, session, snapshot, activeFilter, counts) {
+  function buildList(view, session, snapshot, activeFilter, counts, rev) {
     const filtered = []
     for (let index = 0; index < snapshot.todos.length; index += 1) {
       const todo = snapshot.todos[index]
@@ -632,9 +704,7 @@ module.exports = plugin.defineWindow((ctx) => {
       grow: 1,
       count: filtered.length,
       estimatedRowHeight: ROW_HEIGHT,
-      version: `${changed.Version()}:${session.id}:${activeFilter}:${filtered.length}:${filtered
-        .map((item) => item.todo.status)
-        .join(",")}`,
+      version: `${rev}:${expandSeq}:${session.id}:${activeFilter}:${filtered.length}:${focusPosition}`,
       rowKey: (index) => `${serverKey}:${session.id}:${activeFilter}:${index}`,
       gap: 2,
       scrollToIndex,
@@ -699,9 +769,9 @@ module.exports = plugin.defineWindow((ctx) => {
         ],
       )
     } else if (snapshot.todos.length === 0) {
-      body = buildEmpty(session, false)
+      body = buildEmpty(view, session, false)
     } else {
-      body = buildList(view, session, snapshot, activeFilter, counts)
+      body = buildList(view, session, snapshot, activeFilter, counts, entry ? entry.rev : 0)
     }
 
     return ui.col(
@@ -738,11 +808,10 @@ module.exports = plugin.defineWindow((ctx) => {
       const session = getSession(props.sessionId)
       const entry = session ? ensure(props.sessionId, session) : null
       const filter = session ? getFilter(session.id) : "all"
-      const version = `${changed.Version()}:${props.sessionId}:${filter}:${entry ? entry.status : "none"}:${
-        entry && entry.snapshot
-          ? entry.snapshot.todos.length + ":" + entry.snapshot.todos.map((todo) => todo.status).join(",")
-          : "none"
-      }:${localeId()}`
+      const focus = focused.get(props.sessionId)
+      const version = `${entry ? entry.rev : 0}:${props.sessionId}:${filter}:${
+        focus == null ? "" : focus
+      }:${expandSeq}:${localeId()}`
       return view.Memo("panel", version, () => buildPanel(view, props, session, entry))
     },
   })
@@ -838,7 +907,7 @@ module.exports = plugin.defineWindow((ctx) => {
       if (next && nextIndex >= 0) {
         rows.push({
           id: "focus",
-          label: I18n.T("todos.focus", { content: clip(next.content) }),
+          label: I18n.T("todos.focus", { content: clip(todos.splitContent(next.content).title) }),
           icon: "origin",
           run: () => focusTodo(session.id, nextIndex),
         })
