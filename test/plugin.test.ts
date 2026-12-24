@@ -72,6 +72,13 @@ test("only todo-relevant server events invalidate the cache", () => {
   assert.ok(init.includes("task.delay(1,"))
 })
 
+test("remote-hosted GUI plugins fall back when wildcard event subscriptions are rejected", () => {
+  assert.ok(init.includes('Server.OnEvent("session.", { server: "*" })'))
+  assert.ok(init.includes('Server.OnEvent("session.")'))
+  assert.ok(init.includes("function sessionEvents()"))
+  assert.ok(init.includes("return null"))
+})
+
 test("signal connections are disconnected on dispose", () => {
   assert.ok(init.includes("connections.push("))
   assert.ok(init.includes("connection.Disconnect()"))

@@ -304,12 +304,29 @@ module.exports = plugin.defineWindow((ctx) => {
     )
   }
 
+  function sessionEvents() {
+    if (typeof Server.OnEvent !== "function") return null
+    try {
+      return Server.OnEvent("session.", { server: "*" })
+    } catch (_) {
+      // OpenCode Desktop rejects cross-server subscriptions from remote-hosted
+      // GUI plugins. Fall back to the active server; if the window is on a
+      // different server, keep the plugin usable without live event updates.
+      try {
+        return Server.OnEvent("session.")
+      } catch (_) {
+        return null
+      }
+    }
+  }
+
   connect(Sessions.Changed, () => redraw())
   connect(Sessions.RoutedChanged, () => redraw())
   connect(I18n.Changed, () => redraw())
   connect(Server.Connected, () => invalidateAll())
-  if (typeof Server.OnEvent === "function") {
-    connect(Server.OnEvent("session.", { server: "*" }), (event) => {
+  const events = sessionEvents()
+  if (events) {
+    connect(events, (event) => {
       if (!event || typeof event.type !== "string") return
       if (event.type === "session.deleted") {
         pruneSessions()
